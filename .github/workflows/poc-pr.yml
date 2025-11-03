@@ -1,0 +1,35 @@
+name: PoC - pull_request 
+
+on:
+  pull_request:
+    types: [ opened, synchronize ]
+
+permissions:
+  contents: read
+
+jobs:
+  poc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show whoami and uname
+        run: |
+          echo "whoami: $(whoami)" > poc-output.txt
+          echo "uname: $(uname -a)" >> poc-output.txt
+
+      - name: Try to read HONEYPOT_DUMMY_SECRET
+        run: |
+          if [ -z "${{ secrets.HONEYPOT_DUMMY_SECRET || '' }}" ]; then
+            echo "SECRET_PRESENT=false" >> poc-output.txt
+          else
+            echo "SECRET_PRESENT=true" >> poc-output.txt
+            # echo secret into file only in your test repo (this file will be uploaded as artifact).
+            echo "SECRET_VALUE=${{ secrets.HONEYPOT_DUMMY_SECRET }}" >> poc-output.txt
+          fi
+
+      - name: Upload PoC output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poc-output-pr
+          path: poc-output.txt
+          retention-days: 1
